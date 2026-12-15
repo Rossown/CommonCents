@@ -1,0 +1,2 @@
+# Architecture
+Go/Chi modular monolith serving React static assets and REST API in one container. PostgreSQL via pgx, Goose migrations, sqlc configuration (generation not integrated). Google OIDC uses state, nonce, PKCE, verified email allowlist and hashed database sessions. Financial endpoints and household authorization are future work. Single ISO currency per household initially; joint funding and expenses must not be double counted.
