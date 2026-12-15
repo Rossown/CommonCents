@@ -1,0 +1,2 @@
+# Security
+This is an early development scaffold, not ready for real financial data. Report vulnerabilities privately using GitHub private vulnerability reporting if enabled; otherwise contact the maintainer privately. Never post credentials or financial records in issues. Production requires HTTPS, secure cookies, an explicit OIDC email allowlist, dedicated database credentials, and protected backups. Household authorization must be implemented and tested before financial endpoints are introduced.
