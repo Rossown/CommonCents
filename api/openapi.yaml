@@ -1,0 +1,24 @@
+openapi: 3.1.0
+info:
+  title: CommonCents
+  version: 0.1.0
+paths:
+  /api/health:
+    get:
+      responses:
+        '200':
+          description: Healthy
+  /api/ready:
+    get:
+      responses:
+        '200':
+          description: Database reachable
+        '503':
+          description: Not ready
+  /api/auth/me:
+    get:
+      responses:
+        '200':
+          description: Session identity
+        '401':
+          description: Unauthorized
