@@ -131,6 +131,76 @@ paths:
     get:
       responses:
         '303': {description: Redirect after Google authentication or linking}
+  /api/households:
+    get:
+      summary: List active household memberships
+      responses:
+        '200': {description: Household IDs, names, currencies and roles}
+        '401': {description: Sign in required}
+    post:
+      summary: Create household with current user as owner
+      parameters: [{$ref: '#/components/parameters/CSRF'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: {type: string, maxLength: 100}
+      responses:
+        '201': {description: Created household}
+  /api/households/{householdId}/state:
+    parameters:
+      - {name: householdId, in: path, required: true, schema: {type: integer}}
+    get:
+      summary: Read authorized financial snapshot for selected month
+      parameters:
+        - {name: month, in: query, schema: {type: string, pattern: '^[0-9]{4}-[0-9]{2}$'}}
+      responses:
+        '200': {description: 'Household, month, members, accounts, categories, incomes, budgets, transactions, bills, settlements, spending, trends and summary (integer cents)'}
+        '401': {description: Sign in required}
+        '404': {description: Household not found or inaccessible}
+  /api/households/{householdId}/{resource}:
+    parameters:
+      - {name: householdId, in: path, required: true, schema: {type: integer}}
+      - name: resource
+        in: path
+        required: true
+        schema: {type: string, enum: [settings, members, member-access, categories, accounts, incomes, budgets, transactions, bills, bill-payment, settlements, import]}
+    post:
+      summary: Save financial record or invoke household operation
+      description: Request fields are documented in docs/budgeting.md. Records use integer cents. Owner role required for membership and household settings.
+      parameters: [{$ref: '#/components/parameters/CSRF'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+      responses:
+        '200': {description: Saved}
+        '400': {description: Validation failure}
+        '401': {description: Sign in required}
+        '403': {description: Forbidden}
+        '404': {description: Unknown or inaccessible record}
+        '409': {description: Duplicate or conflicting record}
+  /api/households/{householdId}/{resource}/{recordId}:
+    parameters:
+      - {name: householdId, in: path, required: true, schema: {type: integer}}
+      - {name: recordId, in: path, required: true, schema: {type: integer}}
+      - name: resource
+        in: path
+        required: true
+        schema: {type: string, enum: [categories, accounts, incomes, budgets, transactions, bills, settlements]}
+    delete:
+      summary: Delete a household record
+      parameters: [{$ref: '#/components/parameters/CSRF'}]
+      responses:
+        '200': {description: Deleted}
+        '404': {description: Unknown or inaccessible record}
+        '409': {description: Record still referenced}
+
 components:
   parameters:
     CSRF:

@@ -2,7 +2,7 @@
 
 Self-hosted household budgeting and income-based expense splitting.
 
-**Early development. Authentication is available; do not enter real financial information until household authorization and budgeting are implemented and reviewed.**
+**Working budgeting MVP. Early development: keep backups and review the security and accounting limitations before using real financial records.**
 
 ## Quick start
 
@@ -19,6 +19,12 @@ Open http://localhost:8080. On the first run, enter the private setup token from
 After setup, administrators can create accounts in the Users section. There is no public registration. Members can sign in and change their own password; use a unique initial password and ask the member to change it. The first administrator can create other administrators if necessary.
 
 Health: /api/health; database readiness: /api/ready. The example publishes the app only to loopback. For a reverse proxy, place the app on the proxy's private Docker network and use HTTPS with `COOKIE_SECURE=true` (the default when unset); don't publish the database publicly. No external services are needed to run local authentication after the images/dependencies are available.
+
+## Using CommonCents
+
+After signing in, create a household. Add your partner’s local account from **Settings → Users**, then add their exact username under **Household settings**. Add accounts, planned monthly income, budgets, and transactions. Dashboard, recurring bills, expense splitting, settlement tracking and reports use the saved PostgreSQL data.
+
+See [the budgeting guide](docs/budgeting.md) for accounting conventions, CSV import format, income-based splitting, membership, settlement logic and MVP limitations. All active members of a household can see and edit its financial records; add only trusted members. Personal account ownership indicates who pays a split expense, not private visibility.
 
 ## Optional Google sign-in
 
@@ -47,6 +53,8 @@ Replace `nate` with the username or email. Use at least 12 characters. Passwords
 
 Back up PostgreSQL before upgrading. Goose automatically applies additive migration `00002_local_auth.sql`. The original sessions schema is retained and a nullable internal user ID is added; old Google-only session records cannot be used to authenticate. Create the first local admin and explicitly re-enroll previous Google users as local accounts and link them. This avoids granting an old identity an administrative role or silently matching by email. No existing application data is deleted by the migration. Expired sessions are subsequently pruned as part of normal operation. Do not roll back the migration without a backup; its down migration removes new local accounts and links.
 
+For the budgeting MVP, migration `00003_budgeting.sql` adds household and financial tables without modifying existing accounts or sessions. Before upgrading an existing Compose deployment, back up PostgreSQL, pull the merged branch and run `docker compose up --build -d`. Do not run the down migration unless intentionally removing budgeting data.
+
 ## Native development
 
 Requires Go 1.25, Node 22 (22.12+), npm and Make. Start PostgreSQL with `docker compose up -d postgres`. Export variables from `.env` into your shell (use shell-safe values). Run `make migrate`, then `make dev-backend` and `make dev-frontend` in separate terminals with the same environment. Open http://localhost:5173; Vite proxies API requests. For native Google login register `http://localhost:5173/api/auth/callback` as the redirect. The backend terminal prints the generated setup token.
@@ -57,6 +65,6 @@ Run `make test` and `make docker-build`. CI runs Go vet, race-enabled tests (inc
 
 ## Roadmap
 
-Household membership and authorization, income, accounts, categories, monthly budgets, expenses, recurring bills, deterministic income-based allocations and settlements. No bank integrations or telemetry by default.
+Future work: audit history, statement reconciliation and additional import formats, recurring-budget and income templates, private-account visibility, data export, refunds, external transfers, multi-currency support, improved mobile workflows, and optional bank integrations. No telemetry by default.
 
 See docs/architecture.md and SECURITY.md. MIT license.

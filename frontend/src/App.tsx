@@ -1,7 +1,8 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { ArrowRight, CheckCircle2, LockKeyhole, Users, Wallet } from 'lucide-react'
 import { Button } from './components/ui/button'
 import { api } from './lib/auth-api'
+import { Workspace } from './budget/Workspace'
 
 type User = { id: number; username: string; email: string; role: 'admin' | 'member'; googleLinked: boolean }
 type AuthStatus = { setupRequired: boolean; googleEnabled: boolean }
@@ -105,7 +106,7 @@ function UserManagement() {
   </section>
 }
 
-function Account({ user, status, onLogout }: { user: User; status: AuthStatus; onLogout: () => void }) {
+function Account({ user, status }: { user: User; status: AuthStatus }) {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [busy, setBusy] = useState(false)
@@ -122,16 +123,7 @@ function Account({ user, status, onLogout }: { user: User; status: AuthStatus; o
     try { location.assign((await api<{ url: string }>('oidc/start', { link: true })).url) }
     catch (err) { setError((err as Error).message); setBusy(false) }
   }
-  async function logout() {
-    setError(''); setBusy(true)
-    try { await api('logout', {}); onLogout() }
-    catch (err) { setError((err as Error).message); setBusy(false) }
-  }
-  return <div className="mx-auto w-full max-w-4xl">
-    <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
-      <div><h2 className="text-3xl font-semibold tracking-tight">Hello, {user.username}</h2><p className="mt-1 text-slate-600">{user.email}</p></div>
-      <Button variant="outline" disabled={busy} onClick={logout}>Sign out</Button>
-    </div>
+  return <div>
     <div className="grid items-start gap-5 md:grid-cols-2">
       <section className="rounded-xl border border-slate-200 bg-white p-6">
         <h2 className="flex items-center gap-2 text-lg font-semibold"><LockKeyhole className="size-5" aria-hidden /> Account security</h2>
@@ -149,7 +141,6 @@ function Account({ user, status, onLogout }: { user: User; status: AuthStatus; o
       </section>
       {user.role === 'admin' && <UserManagement />}
     </div>
-    <p className="mt-6 text-sm text-slate-500">Budgeting and expense splitting are coming next.</p>
   </div>
 }
 
@@ -181,14 +172,16 @@ export default function App() {
   function loggedIn(u: User) {
     setUser(u); setStatus(previous => previous ? { ...previous, setupRequired: false } : previous); setError('')
   }
+  const unauthorized = useCallback(() => { setUser(null); setError('Your session expired. Please sign in again.') }, [])
+  if (user && status && !loading) return <Workspace user={user} accountSettings={<>{error && <Notice>{error}</Notice>}<Account user={user} status={status} /></>}
+    onSignOut={async () => { await api('logout', {}); setUser(null); setError('') }} onUnauthorized={unauthorized} />
   return <main className="mx-auto min-h-screen max-w-6xl px-5 py-8 sm:px-10">
     <header className="mb-10 flex items-center gap-3">
       <div className="rounded-xl bg-primary p-2.5 text-white"><Wallet className="size-6" aria-hidden /></div>
       <h1 className="text-xl font-bold tracking-tight">CommonCents</h1>
     </header>
     {error && <div className="mx-auto mb-5 max-w-xl"><Notice>{error}</Notice></div>}
-    {loading ? <p role="status">Checking session…</p> : status ? user ?
-      <Account user={user} status={status} onLogout={() => { setUser(null); setError('') }} /> :
+    {loading ? <p role="status">Checking session…</p> : status ?
       <div className="flex flex-col items-center justify-center gap-8 lg:mt-14 lg:flex-row lg:gap-20">
         <div className="max-w-md"><h2 className="text-4xl font-bold leading-tight tracking-tight sm:text-5xl">A shared budget.<br />A fairer split.</h2><p className="mt-4 max-w-sm text-lg leading-relaxed text-slate-600">Manage household spending and income-based contributions together, wherever you host CommonCents.</p></div>
         <SignIn status={status} onLogin={loggedIn} />
