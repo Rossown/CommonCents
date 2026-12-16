@@ -1,11 +1,11 @@
 .PHONY: test dev-backend dev-frontend docker-build migrate
 test:
 	cd backend && go test -mod=mod ./...
-	cd frontend && npm install && npm test
+	cd frontend && npm ci && npm test
 dev-backend:
 	cd backend && go run -mod=mod ./cmd/commoncents
 dev-frontend:
-	cd frontend && npm install && npm run dev
+	cd frontend && npm ci && npm run dev
 docker-build:
 	docker build -t commoncents:dev .
 migrate:

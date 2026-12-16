@@ -1,24 +1,157 @@
 openapi: 3.1.0
 info:
   title: CommonCents
-  version: 0.1.0
+  version: 0.2.0
 paths:
   /api/health:
     get:
       responses:
-        '200':
-          description: Healthy
+        '200': {description: Healthy}
   /api/ready:
     get:
       responses:
+        '200': {description: Database reachable}
+        '503': {description: Not ready}
+  /api/auth/status:
+    get:
+      responses:
         '200':
-          description: Database reachable
-        '503':
-          description: Not ready
+          description: Setup and Google availability
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  setupRequired: {type: boolean}
+                  googleEnabled: {type: boolean}
+  /api/auth/setup:
+    post:
+      parameters: [{$ref: '#/components/parameters/CSRF'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/Account'
+                - type: object
+                  required: [token]
+                  properties:
+                    token: {type: string, writeOnly: true}
+      responses:
+        '201': {description: First admin created and session issued}
+        '403': {description: Invalid setup token or CSRF protection}
+        '409': {description: Setup already completed}
+  /api/auth/login:
+    post:
+      parameters: [{$ref: '#/components/parameters/CSRF'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [identifier, password]
+              properties:
+                identifier: {type: string}
+                password: {type: string, writeOnly: true}
+      responses:
+        '200': {description: Signed in; session cookie issued}
+        '401': {description: Invalid credentials}
+        '429': {description: Rate limited}
   /api/auth/me:
     get:
       responses:
         '200':
           description: Session identity
-        '401':
-          description: Unauthorized
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/User'}
+        '401': {description: Unauthorized}
+  /api/auth/logout:
+    post:
+      parameters: [{$ref: '#/components/parameters/CSRF'}]
+      responses:
+        '204': {description: Session revoked}
+  /api/auth/users:
+    get:
+      responses:
+        '200':
+          description: Administrator-only account list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/User'}
+        '401': {description: Unauthorized}
+        '403': {description: Administrator required}
+    post:
+      parameters: [{$ref: '#/components/parameters/CSRF'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Account'}
+      responses:
+        '201': {description: User created}
+        '403': {description: Administrator required}
+        '409': {description: Username or email already exists}
+  /api/auth/password:
+    post:
+      parameters: [{$ref: '#/components/parameters/CSRF'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, password]
+              properties:
+                currentPassword: {type: string, writeOnly: true}
+                password: {type: string, minLength: 12, writeOnly: true}
+      responses:
+        '204': {description: Password changed and other sessions revoked}
+        '401': {description: Unauthorized or incorrect current password}
+  /api/auth/oidc/start:
+    post:
+      parameters: [{$ref: '#/components/parameters/CSRF'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                link: {type: boolean, default: false}
+      responses:
+        '200': {description: Google authorization URL}
+        '401': {description: Linking requires a session}
+        '503': {description: Google unavailable or not configured}
+  /api/auth/callback:
+    get:
+      responses:
+        '303': {description: Redirect after Google authentication or linking}
+components:
+  parameters:
+    CSRF:
+      name: X-CommonCents-CSRF
+      in: header
+      required: true
+      schema: {type: string, const: '1'}
+  schemas:
+    Account:
+      type: object
+      required: [username, email, password]
+      properties:
+        username: {type: string, minLength: 3, maxLength: 32}
+        email: {type: string, format: email}
+        password: {type: string, minLength: 12, writeOnly: true}
+        role: {type: string, enum: [admin, member], default: member}
+    User:
+      type: object
+      properties:
+        id: {type: integer}
+        username: {type: string}
+        email: {type: string}
+        role: {type: string, enum: [admin, member]}
+        googleLinked: {type: boolean}
