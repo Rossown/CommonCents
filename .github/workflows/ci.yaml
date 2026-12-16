@@ -8,6 +8,22 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: commoncents_test
+          POSTGRES_USER: commoncents_test
+          POSTGRES_PASSWORD: test-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://commoncents_test:test-only-password@localhost:5432/commoncents_test?sslmode=disable
     defaults:
       run:
         working-directory: backend
@@ -17,7 +33,7 @@ jobs:
         with:
           go-version: '1.25'
           cache: false
-      - run: go mod tidy
+      - run: go mod download
       - run: go vet ./...
       - run: go test -race ./...
   frontend:
@@ -30,7 +46,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install
+      - run: npm ci
       - run: npm test
       - run: npm run build
   docker:
